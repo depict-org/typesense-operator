@@ -7,7 +7,7 @@ import (
 
 type HealthCheckSpec struct {
 	// +kubebuilder:validation:Optional
-	// +kubebuilder:default:="quay.io/akyriako/typesense-healthcheck:0.2.1"
+	// +kubebuilder:default:="quay.io/akyriako/typesense-healthcheck:0.2.0"
 	Image string `json:"image,omitempty"`
 
 	// +kubebuilder:validation:Optional
@@ -30,7 +30,7 @@ func (s *TypesenseClusterSpec) GetHealthCheckSidecarSpecs() HealthCheckSpec {
 	}
 
 	return HealthCheckSpec{
-		Image: "quay.io/akyriako/typesense-healthcheck:0.2.1",
+		Image: "quay.io/akyriako/typesense-healthcheck:0.2.0",
 	}
 }
 
@@ -41,10 +41,11 @@ func (s *TypesenseClusterSpec) GetHealthCheckSidecarResources() corev1.ResourceR
 
 	return corev1.ResourceRequirements{
 		Limits: corev1.ResourceList{
+			corev1.ResourceCPU:    resource.MustParse("100m"),
 			corev1.ResourceMemory: resource.MustParse("64Mi"),
 		},
 		Requests: corev1.ResourceList{
-			corev1.ResourceCPU:    resource.MustParse("10m"),
+			corev1.ResourceCPU:    resource.MustParse("100m"),
 			corev1.ResourceMemory: resource.MustParse("32Mi"),
 		},
 	}

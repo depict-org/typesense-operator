@@ -19,11 +19,9 @@ package main
 import (
 	"crypto/tls"
 	"flag"
-	"fmt"
 	"os"
 	"path/filepath"
 
-	"github.com/akyriako/typesense-operator/internal/version"
 	"go.uber.org/zap/zapcore"
 	"k8s.io/client-go/kubernetes"
 	"sigs.k8s.io/controller-runtime/pkg/certwatcher"
@@ -276,8 +274,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	v := version.GetBuildInfo()
-	setupLog.Info("starting manager", "version", fmt.Sprintf("%s+%s", v.Version, v.Commit), "buildDate", v.BuildDate, "goVersion", v.GoVersion)
+	setupLog.Info("starting manager")
 	if err := mgr.Start(ctrl.SetupSignalHandler()); err != nil {
 		setupLog.Error(err, "problem running manager")
 		os.Exit(1)

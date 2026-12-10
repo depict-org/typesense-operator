@@ -1023,7 +1023,7 @@ spec:
               healthcheck:
                 properties:
                   image:
-                    default: quay.io/akyriako/typesense-healthcheck:0.2.1
+                    default: quay.io/akyriako/typesense-healthcheck:0.2.0
                     type: string
                   logLevel:
                     default: 0
@@ -3518,22 +3518,14 @@ spec:
                 type: object
               metrics:
                 properties:
-                  annotations:
-                    additionalProperties:
-                      type: string
-                    type: object
                   image:
-                    default: quay.io/akyriako/typesense-prometheus-exporter:0.1.10
+                    default: quay.io/akyriako/typesense-prometheus-exporter:0.1.9
                     type: string
                   interval:
                     default: 15
                     maximum: 60
                     minimum: 15
                     type: integer
-                  labels:
-                    additionalProperties:
-                      type: string
-                    type: object
                   logLevel:
                     default: 0
                     enum:
@@ -3606,6 +3598,8 @@ spec:
                           More info: https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/
                         type: object
                     type: object
+                required:
+                - release
                 type: object
               nodeSelector:
                 additionalProperties:

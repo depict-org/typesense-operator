@@ -6,12 +6,10 @@ import (
 )
 
 type MetricsExporterSpec struct {
-	// +optional
-	// +kubebuilder:validation:Optional
-	Release string `json:"release,omitempty"`
+	Release string `json:"release"`
 
 	// +kubebuilder:validation:Optional
-	// +kubebuilder:default:="quay.io/akyriako/typesense-prometheus-exporter:0.1.10"
+	// +kubebuilder:default:="quay.io/akyriako/typesense-prometheus-exporter:0.1.9"
 	Image string `json:"image,omitempty"`
 
 	// +optional
@@ -25,12 +23,6 @@ type MetricsExporterSpec struct {
 
 	// +kubebuilder:validation:Optional
 	Resources *corev1.ResourceRequirements `json:"resources,omitempty"`
-
-	// +optional
-	Labels map[string]string `json:"labels,omitempty"`
-
-	// +optional
-	Annotations map[string]string `json:"annotations,omitempty"`
 
 	// +optional
 	// +kubebuilder:default=0
@@ -49,7 +41,8 @@ func (s *TypesenseClusterSpec) GetMetricsExporterSpecs() MetricsExporterSpec {
 	}
 
 	return MetricsExporterSpec{
-		Image:             "quay.io/akyriako/typesense-prometheus-exporter:0.1.10",
+		Release:           "promstack",
+		Image:             "quay.io/akyriako/typesense-prometheus-exporter:0.1.9",
 		IntervalInSeconds: 15,
 	}
 }
@@ -61,10 +54,11 @@ func (s *TypesenseClusterSpec) GetMetricsExporterResources() corev1.ResourceRequ
 
 	return corev1.ResourceRequirements{
 		Limits: corev1.ResourceList{
+			corev1.ResourceCPU:    resource.MustParse("100m"),
 			corev1.ResourceMemory: resource.MustParse("64Mi"),
 		},
 		Requests: corev1.ResourceList{
-			corev1.ResourceCPU:    resource.MustParse("10m"),
+			corev1.ResourceCPU:    resource.MustParse("100m"),
 			corev1.ResourceMemory: resource.MustParse("32Mi"),
 		},
 	}

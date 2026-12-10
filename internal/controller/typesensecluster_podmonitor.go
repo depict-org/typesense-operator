@@ -7,7 +7,6 @@ import (
 	tsv1alpha1 "github.com/akyriako/typesense-operator/api/v1alpha1"
 	monitoringv1 "github.com/prometheus-operator/prometheus-operator/pkg/apis/monitoring/v1"
 	appsv1 "k8s.io/api/apps/v1"
-	apiequality "k8s.io/apimachinery/pkg/api/equality"
 	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	ctrl "sigs.k8s.io/controller-runtime"
@@ -17,14 +16,13 @@ import (
 const prometheusApiGroup = "monitoring.coreos.com"
 
 func (r *TypesenseClusterReconciler) ReconcilePodMonitor(ctx context.Context, ts tsv1alpha1.TypesenseCluster) error {
-	deployed, err := r.IsApiGroupDeployed(prometheusApiGroup)
-	if err != nil {
-		return err
-	}
+	// TODO Remove in future version 0.2.15+
+	r.deleteMetricsExporterServiceMonitor(ctx, ts)
 
-	if !deployed {
+	if deployed, err := r.IsApiGroupDeployed(prometheusApiGroup); err != nil || !deployed {
 		if ts.Spec.Metrics != nil {
-			r.logger.V(debugLevel).Info("reconciling podmonitor skipped: prometheus API group not found", "apiGroup", prometheusApiGroup)
+			err := fmt.Errorf("prometheus api group %s was not found in cluster", prometheusApiGroup)
+			r.logger.Error(err, "reconciling podmonitor skipped")
 		}
 		return nil
 	}
@@ -65,10 +63,7 @@ func (r *TypesenseClusterReconciler) ReconcilePodMonitor(ctx context.Context, ts
 			return err
 		}
 	} else {
-		objectMeta := getPodMonitorObjectMeta(&ts, &podMonitorObjectKey.Name, nil)
-		if !apiequality.Semantic.DeepEqual(ts.Spec.Metrics.Labels, objectMeta.Labels) ||
-			!apiequality.Semantic.DeepEqual(ts.Spec.Metrics.Annotations, objectMeta.Annotations) ||
-			monitoringv1.Duration(fmt.Sprintf("%ds", ts.Spec.Metrics.IntervalInSeconds)) != podMonitor.Spec.PodMetricsEndpoints[0].Interval {
+		if ts.Spec.Metrics.Release != podMonitor.ObjectMeta.Labels["release"] || monitoringv1.Duration(fmt.Sprintf("%ds", ts.Spec.Metrics.IntervalInSeconds)) != podMonitor.Spec.PodMetricsEndpoints[0].Interval {
 			r.logger.V(debugLevel).Info("updating podmonitor", "podmonitor", podMonitorObjectKey.Name)
 
 			err := r.deleteMetricsExporterPodMonitor(ctx, podMonitor)
@@ -90,6 +85,7 @@ func (r *TypesenseClusterReconciler) ReconcilePodMonitor(ctx context.Context, ts
 
 func (r *TypesenseClusterReconciler) createMetricsExporterPodMonitor(ctx context.Context, key client.ObjectKey, ts *tsv1alpha1.TypesenseCluster) error {
 	objectMeta := getPodMonitorObjectMeta(ts, &key.Name, nil)
+	objectMeta.Labels["release"] = ts.Spec.Metrics.Release
 
 	podMonitor := &monitoringv1.PodMonitor{
 		ObjectMeta: objectMeta,
