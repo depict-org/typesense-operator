@@ -51,6 +51,7 @@ type TypesenseClusterReconciler struct {
 	ClientSet       *kubernetes.Clientset
 	Configuration   *rest.Config
 	InCluster       bool
+	QuorumDowngrade bool
 }
 
 type TypesenseClusterReconciliationPhase struct {
