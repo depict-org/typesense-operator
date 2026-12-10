@@ -125,6 +125,11 @@ func (r *TypesenseClusterReconciler) ReconcileQuorum(ctx context.Context, ts *ts
 			return ConditionReasonQuorumNotReadyWaitATerm, 0, nil
 		}
 
+		if !r.QuorumDowngrade {
+			r.logger.Info(fmt.Sprintf("The operator found %s (no Raft leader, or more than one) among members %s and would normally scale the cluster to one member, but --quorum-downgrade=false, so it left all members running and will check again at the next reconcile; if this persists, a person must decide whether to downgrade.", clusterStatus, strings.Join(nodeKeys, ", ")))
+			return ConditionReasonQuorumNotReadyWaitATerm, 0, nil
+		}
+
 		return r.downgradeQuorum(ctx, ts, quorum.NodesListConfigMap, stsObjectKey, sts.Status.ReadyReplicas, int32(quorum.MinRequiredNodes))
 	}
 
@@ -181,6 +186,11 @@ func (r *TypesenseClusterReconciler) ReconcileQuorum(ctx context.Context, ts *ts
 		}
 
 		if hbv {
+			return ConditionReasonQuorumNotReadyWaitATerm, 0, nil
+		}
+
+		if !r.QuorumDowngrade {
+			r.logger.Info(fmt.Sprintf("The operator found %s (no Raft leader, or more than one) among members %s and would normally scale the cluster to one member, but --quorum-downgrade=false, so it left all members running and will check again at the next reconcile; if this persists, a person must decide whether to downgrade.", clusterStatus, strings.Join(nodeKeys, ", ")))
 			return ConditionReasonQuorumNotReadyWaitATerm, 0, nil
 		}
 

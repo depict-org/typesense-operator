@@ -74,10 +74,13 @@ func main() {
 	var metricsCertPath, metricsCertName, metricsCertKey string
 	var webhookCertPath, webhookCertName, webhookCertKey string
 	var enableLeaderElection bool
+	var quorumDowngrade bool
 	var probeAddr string
 	var secureMetrics bool
 	var enableHTTP2 bool
 	var tlsOpts []func(*tls.Config)
+	flag.BoolVar(&quorumDowngrade, "quorum-downgrade", true,
+		"Allow automatic scaling to one member when Raft has no leader or multiple leaders; set false to leave members running for human recovery.")
 	flag.StringVar(&metricsAddr, "metrics-bind-address", "0", "The address the metrics endpoint binds to. "+
 		"Use :8443 for HTTPS or :8080 for HTTP, or leave as 0 to disable the metrics service.")
 	flag.StringVar(&probeAddr, "health-probe-bind-address", ":8081", "The address the probe endpoint binds to.")
@@ -243,6 +246,7 @@ func main() {
 		DiscoveryClient: clientSet.DiscoveryClient,
 		Configuration:   mgr.GetConfig(),
 		InCluster:       isInCluster(),
+		QuorumDowngrade: quorumDowngrade,
 	}).SetupWithManager(mgr); err != nil {
 		setupLog.Error(err, "unable to create controller", "controller", "TypesenseCluster")
 		os.Exit(1)
