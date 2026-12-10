@@ -52,26 +52,11 @@ OPERATOR_SDK_VERSION ?= v1.39.0
 # Image URL to use all building/pushing image targets
 DOCKER_HUB_NAME ?= quay.io/akyriako#$(shell docker info | sed '/Username:/!d;s/.* //')
 IMG_NAME ?= typesense-operator
-IMG_TAG ?= 0.5.0-rc.2
+IMG_TAG ?= 0.4.1
 IMG ?= $(DOCKER_HUB_NAME)/$(IMG_NAME):$(IMG_TAG)
 
 # ENVTEST_K8S_VERSION refers to the version of kubebuilder assets to be downloaded by envtest binary.
 ENVTEST_K8S_VERSION := $(shell go list -m -f "{{ .Version }}" k8s.io/api | awk -F'[v.]' '{printf "1.%d", $$3}')
-
-#LDFLAGS
-BIN_VERSION ?= $(IMG_TAG)
-BIN_GIT_COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "none")
-BIN_BUILD_DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-
-LDFLAGS = -s -w \
-  -X github.com/akyriako/typesense-operator/internal/version.Version=$(BIN_VERSION) \
-  -X github.com/akyriako/typesense-operator/internal/version.Commit=$(BIN_GIT_COMMIT) \
-  -X github.com/akyriako/typesense-operator/internal/version.BuildDate=$(BIN_BUILD_DATE)
-
-DOCKER_BUILD_ARGS := \
-  --build-arg BIN_VERSION=$(BIN_VERSION) \
-  --build-arg BIN_GIT_COMMIT=$(BIN_GIT_COMMIT) \
-  --build-arg BIN_BUILD_DATE=$(BIN_BUILD_DATE)
 
 # Get the currently used golang install path (in GOPATH/bin, unless GOBIN is set)
 ifeq (,$(shell go env GOBIN))
@@ -178,11 +163,10 @@ lint-config: golangci-lint ## Verify golangci-lint linter configuration
 
 .PHONY: build
 build: manifests generate fmt vet ## Build manager binary.
-	go build -ldflags "$(LDFLAGS)" -o bin/manager cmd/main.go
+	go build -o bin/manager cmd/main.go
 
 .PHONY: run
-run: manifests generate fmt vet ## Run a controller from your host.error: error parsing clusters.yaml: error converting YAML to JSON: yaml: line 29: found unexpected end of stream
-
+run: manifests generate fmt vet ## Run a controller from your host.
 	go run ./cmd/main.go
 
 # If you wish to build the manager image targeting other platforms you can use the --platform flag.
@@ -190,7 +174,7 @@ run: manifests generate fmt vet ## Run a controller from your host.error: error 
 # More info: https://docs.docker.com/develop/develop-images/build_enhancements/
 .PHONY: docker-build
 docker-build: ## Build docker image with the manager.
-	$(CONTAINER_TOOL) build --pull --no-cache $(DOCKER_BUILD_ARGS) -t ${IMG} .
+	$(CONTAINER_TOOL) build -t ${IMG} .
 
 .PHONY: docker-push
 docker-push: ## Push docker image with the manager.
@@ -209,10 +193,9 @@ docker-buildx: ## Build and push docker image for the manager for cross-platform
 	sed -e '1 s/\(^FROM\)/FROM --platform=\$$\{BUILDPLATFORM\}/; t' -e ' 1,// s//FROM --platform=\$$\{BUILDPLATFORM\}/' Dockerfile > Dockerfile.cross
 	- $(CONTAINER_TOOL) buildx create --name typesense-operator-builder
 	$(CONTAINER_TOOL) buildx use typesense-operator-builder
-	status=0; $(CONTAINER_TOOL) buildx build --push --no-cache --platform=$(PLATFORMS) $(DOCKER_BUILD_ARGS) --tag ${IMG} -f Dockerfile.cross . || status=$$?; \
-		$(CONTAINER_TOOL) buildx rm typesense-operator-builder || true; \
-		rm -f Dockerfile.cross; \
-		exit $$status
+	- $(CONTAINER_TOOL) buildx build --push --platform=$(PLATFORMS) --tag ${IMG} -f Dockerfile.cross .
+	- $(CONTAINER_TOOL) buildx rm typesense-operator-builder
+	rm Dockerfile.cross
 
 .PHONY: docker-release
 docker-release:
@@ -402,9 +385,6 @@ $(HELMIFY): $(LOCALBIN)
 
 helm: manifests kustomize helmify
 	$(KUSTOMIZE) build config/default | $(HELMIFY) -image-pull-secrets charts/typesense-operator
-	# helmify emits .affinity only for a non-empty affinity, so add the empty default here.
-	sed -i '/^    spec:$$/a\      affinity: {{- toYaml .Values.controllerManager.affinity | nindent 8 }}' ./charts/typesense-operator/templates/deployment.yaml
-	sed -i '/^controllerManager:$$/a\  affinity: {}' ./charts/typesense-operator/values.yaml
 	sed -i -e 's|^appVersion:.*|appVersion: "$(IMG_TAG)"|' -e 's|^version:.*|version: $(IMG_TAG)|' ./charts/typesense-operator/Chart.yaml
 	sed -i -E 's/(- Latest version: \*\*)[^*]+(\*\*)/\1$(IMG_TAG)\2/' ./README.md
 

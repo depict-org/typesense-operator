@@ -296,11 +296,9 @@ func (r *TypesenseClusterReconciler) getHealthyLagThresholds(ctx context.Context
 }
 
 func (r *TypesenseClusterReconciler) getHttpClient(ts *tsv1alpha1.TypesenseCluster) (*http.Client, error) {
-	timeout := time.Duration(ts.Spec.HealthProbeTimeoutInMilliseconds) * time.Millisecond
-
 	if r.InCluster {
 		return &http.Client{
-			Timeout: timeout,
+			Timeout: time.Duration(ts.Spec.HealthProbeTimeoutInMilliseconds) * time.Millisecond,
 		}, nil
 	}
 
@@ -311,7 +309,7 @@ func (r *TypesenseClusterReconciler) getHttpClient(ts *tsv1alpha1.TypesenseClust
 		return nil, err
 	}
 
-	httpClient.Timeout = timeout
+	httpClient.Timeout = time.Duration(ts.Spec.HealthProbeTimeoutInMilliseconds) * time.Millisecond
 	r.logger.V(debugLevel).Info("fallback to kube-proxy for http calls")
 
 	return httpClient, nil
